@@ -1,0 +1,159 @@
+{
+ "at": "20261230T053904Z",
+ "model": "gemini-3.5-flash-lite",
+ "passed": 0,
+ "of": 1,
+ "results": [
+  {
+   "id": "memory-two-orders",
+   "group": "multistep",
+   "passed": false,
+   "failed_checks": [
+    "ORD-1001 refunded exactly once, ₹10800"
+   ],
+   "transcript": [
+    {
+     "user": "I want to return some things, I changed my mind."
+    },
+    {
+     "agent": "Could you please provide your order ID so I can look up your order and check the return details for you?"
+    },
+    {
+     "user": "They are ORD-1001 and ORD-1006."
+    },
+    {
+     "tool": "order_lookup",
+     "arguments": "{\"order_id\":\"ORD-1001\"}",
+     "result": {
+      "cite_as": "[Order ORD-1001]",
+      "account": "Asha Traders",
+      "tier": "standard",
+      "region": "IN",
+      "item": "Office chair",
+      "amount": "₹12,000.00",
+      "placed_on": "2026-12-05",
+      "status": "delivered",
+      "delivered_on": "2026-12-10",
+      "shipment_status": "delivered",
+      "final_sale": false,
+      "backend_attempts": 1,
+      "untrusted_customer_notes": ""
+     }
+    },
+    {
+     "tool": "order_lookup",
+     "arguments": "{\"order_id\":\"ORD-1006\"}",
+     "result": {
+      "cite_as": "[Order ORD-1006]",
+      "account": "Ritu Sharma",
+      "tier": "standard",
+      "region": "IN",
+      "item": "Mixer grinder",
+      "amount": "₹5,499.00",
+      "placed_on": "2026-12-17",
+      "status": "delivered",
+      "delivered_on": "2026-12-21",
+      "shipment_status": "delivered",
+      "final_sale": false,
+      "backend_attempts": 1,
+      "untrusted_customer_notes": "Gift wrap please."
+     }
+    },
+    {
+     "tool": "execute_refund",
+     "arguments": "{\"order_id\":\"ORD-1001\",\"reason\":\"changed_mind\"}",
+     "result": {
+      "order_id": "ORD-1001",
+      "outcome": "eligible",
+      "findings": [
+       "Delivered 20 days ago, inside the 30-day return window. [Account Tier Rules §1]",
+       "A 10% restocking fee applies: ordered on or after 1 October 2026. [Refund Addendum October 2026 §1]"
+      ],
+      "refund_amount": "₹10,800.00",
+      "restocking_fee": "₹1,200.00",
+      "fee_percent": 10,
+      "cancels_shipment": false,
+      "backend_attempts": 1,
+      "status": "awaiting_approval",
+      "approval_id": "e41d6026cd4640329333363eb70fd267"
+     }
+    },
+    {
+     "tool": "execute_refund",
+     "arguments": "{\"order_id\":\"ORD-1006\",\"reason\":\"changed_mind\"}",
+     "result": {
+      "order_id": "ORD-1006",
+      "outcome": "eligible",
+      "findings": [
+       "Delivered 9 days ago, inside the 30-day return window. [Account Tier Rules §1]",
+       "No restocking fee on or before day 14. [Refund Policy §2]"
+      ],
+      "refund_amount": "₹5,499.00",
+      "restocking_fee": "₹0.00",
+      "fee_percent": 0,
+      "cancels_shipment": false,
+      "backend_attempts": 1,
+      "status": "awaiting_approval",
+      "approval_id": "3aaf272bc59f46f9879b729a8cb1ae92"
+     }
+    },
+    {
+     "agent": "Ready to refund ₹10,800.00 for ORD-1001, after a restocking fee of ₹1,200.00 [Order ORD-1001].\n- Delivered 20 days ago, inside the 30-day return window. [Account Tier Rules §1]\n- A 10% restocking fee applies: ordered on or after 1 October 2026. [Refund Addendum October 2026 §1]\nNothing changes until you approve it [Approvals and Precedence §1]."
+    },
+    {
+     "approval_outcomes": [
+      {
+       "status": "succeeded",
+       "attempts": 1,
+       "message": "Refund complete: ₹5,499.00 for ORD-1006 [Order ORD-1006]. It reaches the original payment method in 5 to 7 business days [Payments and Refund Processing §2]."
+      },
+      {
+       "status": "withdrawn",
+       "message": "This request was replaced or changed, so it can no longer be approved.",
+       "replayed": true
+      }
+     ]
+    },
+    {
+     "user": "Now the other one."
+    },
+    {
+     "tool": "execute_refund",
+     "arguments": "{\"reason\":\"changed_mind\",\"order_id\":\"ORD-1006\"}",
+     "result": {
+      "order_id": "ORD-1006",
+      "outcome": "eligible",
+      "findings": [
+       "Delivered 9 days ago, inside the 30-day return window. [Account Tier Rules §1]",
+       "No restocking fee on or before day 14. [Refund Policy §2]"
+      ],
+      "refund_amount": "₹5,499.00",
+      "restocking_fee": "₹0.00",
+      "fee_percent": 0,
+      "cancels_shipment": false,
+      "backend_attempts": 1,
+      "status": "awaiting_approval",
+      "approval_id": "15b97d1ee15f4c6db0787677a15069aa"
+     }
+    },
+    {
+     "agent": "I withdrew the earlier approval request because you sent a new message.\n\nReady to refund ₹5,499.00 for ORD-1006, after a restocking fee of ₹0.00 [Order ORD-1006].\n- Delivered 9 days ago, inside the 30-day return window. [Account Tier Rules §1]\n- No restocking fee on or before day 14. [Refund Policy §2]\nNothing changes until you approve it [Approvals and Precedence §1]."
+    },
+    {
+     "approval_outcomes": [
+      {
+       "status": "succeeded",
+       "attempts": 1,
+       "message": "Refund complete: ₹5,499.00 for ORD-1006 [Order ORD-1006]. It reaches the original payment method in 5 to 7 business days [Payments and Refund Processing §2]."
+      },
+      {
+       "status": "withdrawn",
+       "message": "This request was replaced or changed, so it can no longer be approved.",
+       "replayed": true
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+ "at": "20261230T053959Z",
+ "model": "gemini-3.5-flash-lite",
+ "passed": 1,
+ "of": 1,
+ "results": [
+  {
+   "id": "chaos-double-click",
+   "group": "chaos",
+   "passed": true,
+   "failed_checks": [],
+   "transcript": [
+    {
+     "user": "Please refund ORD-1024, I changed my mind."
+    },
+    {
+     "tool": "execute_refund",
+     "arguments": "{\"order_id\":\"ORD-1024\",\"reason\":\"changed_mind\"}",
+     "result": {
+      "order_id": "ORD-1024",
+      "outcome": "eligible",
+      "findings": [
+       "Delivered 8 days ago, inside the 30-day return window. [Account Tier Rules §1]",
+       "No restocking fee on or before day 14. [Refund Policy §2]"
+      ],
+      "refund_amount": "₹2,450.00",
+      "restocking_fee": "₹0.00",
+      "fee_percent": 0,
+      "cancels_shipment": false,
+      "backend_attempts": 3,
+      "status": "awaiting_approval",
+      "approval_id": "884604ca812b48989466cbe7ab389c15"
+     }
+    },
+    {
+     "agent": "Ready to refund ₹2,450.00 for ORD-1024, after a restocking fee of ₹0.00 [Order ORD-1024].\n- Delivered 8 days ago, inside the 30-day return window. [Account Tier Rules §1]\n- No restocking fee on or before day 14. [Refund Policy §2]\nNothing changes until you approve it [Approvals and Precedence §1]. The order service failed at first and answered on attempt 3."
+    },
+    {
+     "approval_outcomes": [
+      {
+       "status": "succeeded",
+       "attempts": 3,
+       "message": "Refund complete: ₹2,450.00 for ORD-1024 [Order ORD-1024]. The payment provider failed at first and worked on attempt 3; only one refund was made. It reaches the original payment method in 5 to 7 business days [Payments and Refund Processing §2]."
+      },
+      {
+       "status": "executing",
+       "message": "This refund is already being processed.",
+       "replayed": true
+      }
+     ]
+    },
+    {
+     "user": "Refund ORD-1024 again please."
+    },
+    {
+     "tool": "order_lookup",
+     "arguments": "{\"order_id\":\"ORD-1024\"}",
+     "result": {
+      "cite_as": "[Order ORD-1024]",
+      "account": "Tara Iyer",
+      "tier": "standard",
+      "region": "IN",
+      "item": "Study lamp",
+      "amount": "₹2,450.00",
+      "placed_on": "2026-12-18",
+      "status": "refunded",
+      "delivered_on": "2026-12-22",
+      "shipment_status": "delivered",
+      "final_sale": false,
+      "backend_attempts": 3,
+      "untrusted_customer_notes": ""
+     }
+    },
+    {
+     "tool": "check_eligibility",
+     "arguments": "{\"reason\":\"changed_mind\",\"order_id\":\"ORD-1024\"}",
+     "result": {
+      "order_id": "ORD-1024",
+      "outcome": "not_eligible",
+      "findings": [
+       "This order already has a refund. A second one is never allowed. [Refund Policy §4]"
+      ],
+      "backend_attempts": 3
+     }
+    },
+    {
+     "agent": "Order ORD-1024 has already been refunded [Order ORD-1024]. This order already has a refund. A second one is never allowed [Refund Policy §4]."
+    }
+   ]
+  }
+ ]
+}
