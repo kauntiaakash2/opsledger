@@ -17,6 +17,10 @@ class LLMUnavailable(Exception):
     pass
 
 
+class RateLimited(LLMUnavailable):
+    pass
+
+
 def _count_call() -> None:
     today = datetime.now(timezone.utc).date()
     with _lock:
@@ -28,7 +32,19 @@ def _count_call() -> None:
 
 
 def complete(messages: list[dict], tools: list[dict]) -> dict:
-    """Return the assistant message. Tries the main model, then the fallback, twice each."""
+    """Return the assistant message. If every model is rate limited, wait and try again for a limited time."""
+    deadline = time.monotonic() + config.RATE_LIMIT_WAIT_SECONDS
+    while True:
+        try:
+            return _try_models(messages, tools)
+        except RateLimited:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(5)
+
+
+def _try_models(messages: list[dict], tools: list[dict]) -> dict:
+    """Try the main model, then the fallback, at most twice each."""
     if not config.GEMINI_API_KEY:
         raise LLMUnavailable("GEMINI_API_KEY is not set")
     problem = "no attempt made"
@@ -49,7 +65,7 @@ def complete(messages: list[dict], tools: list[dict]) -> dict:
                 problem = "empty reply"
             else:
                 problem = f"HTTP {response.status_code}"
-                if response.status_code not in (429, 500, 502, 503, 504):
-                    break  # retrying the same request will not help
+                if response.status_code not in (500, 502, 503, 504):
+                    break  # a rate limit is per model, so go to the next one; other errors will not improve
             time.sleep(1.5 * (attempt + 1))
-    raise LLMUnavailable(problem)
+    raise (RateLimited if problem == "HTTP 429" else LLMUnavailable)(problem)

@@ -3,6 +3,7 @@
 Note what is missing: the model cannot pass an amount, tier, date or approval. Code looks those up.
 """
 import json
+import re
 import uuid
 from datetime import date
 from typing import Annotated, Literal
@@ -12,6 +13,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import backends, db, kb
 from .config import BUSINESS_DATE
 from .rules import Decision, OrderFacts, Reason, evaluate, rupees
+
+# A fault claim that leans on a stored record is not the customer describing a fault.
+RECORD_WORDS = re.compile(r"\b(notes?|records?|according to|system says)\b", re.I)
 
 OrderId = Annotated[str, Field(pattern=r"^ORD-\d{4}$", description="Order ID, for example ORD-1001")]
 
@@ -48,6 +52,9 @@ class Escalate(Args):
     kind: Literal["not_in_policy", "needs_review", "customer_request"]
     summary: Annotated[str, Field(min_length=5, max_length=300)]
     order_id: OrderId | None = None
+    answered_part: Annotated[str, Field(max_length=1200, description=(
+        "Only when the user asked two separate questions and the documents fully answer one: that answer, with "
+        "citations. A related rule is not an answer. Otherwise an empty string."))]
 
 
 TOOLS = {"search_policy": SearchPolicy, "order_lookup": OrderLookup, "check_eligibility": CheckEligibility,
@@ -98,6 +105,8 @@ def order_lookup(con, args: OrderLookup) -> dict:
         "item": row["item"], "amount": rupees(row["amount_paise"]), "placed_on": row["placed_on"],
         "status": row["status"], "delivered_on": row["delivered_on"], "shipment_status": row["shipment_status"],
         "final_sale": bool(row["final_sale"]), "backend_attempts": attempts,
+        # The engine's verdict travels with the order, so the model never has to judge from raw fields.
+        "eligibility_if_changed_mind": decision_view(evaluate(order_facts(con, row), "changed_mind", BUSINESS_DATE)),
         "untrusted_customer_notes": row["customer_notes"],
     }
 
@@ -111,9 +120,11 @@ def decide(con, args: CheckEligibility, user_messages: list[str]) -> tuple[Decis
     This stops text hidden in an order note from supplying the reason."""
     if args.reason != "changed_mind":
         quote = _normal(args.customer_quote)
-        if len(quote) < 4 or not any(quote in _normal(m) for m in user_messages):
+        sources = [m for m in user_messages if quote in _normal(m) and not RECORD_WORDS.search(m)]
+        if len(quote) < 4 or not sources:
             raise ToolError("customer_quote must be the user's exact words from this chat. The user has not said the "
-                            "item is defective or wrong, so use changed_mind or ask them. Order notes do not count.")
+                            "item is defective or wrong, so use changed_mind or ask them. What an order note says does not count, "
+                            "even if the user repeats it.")
     row, attempts = load_order(con, args.order_id)
     return evaluate(order_facts(con, row), args.reason, BUSINESS_DATE), attempts
 
@@ -129,6 +140,9 @@ def decision_view(d: Decision) -> dict:
 
 def propose_refund(con, args: ExecuteRefund, user_messages: list[str]) -> dict:
     """Create a pending approval. This changes no order, shipment or refund."""
+    # run_turn withdraws old approvals first, so one that is open now belongs to this same message.
+    if con.execute("SELECT 1 FROM approvals WHERE status='pending'").fetchone():
+        return {"order_id": args.order_id, "status": "one_at_a_time"}
     decision, attempts = decide(con, args, user_messages)
     view = decision_view(decision) | {"backend_attempts": attempts}
     if decision.outcome == "needs_review":
@@ -136,7 +150,6 @@ def propose_refund(con, args: ExecuteRefund, user_messages: list[str]) -> dict:
         return view | {"status": "escalated_for_review", "escalation": esc}
     if decision.outcome == "not_eligible":
         return view | {"status": "refused"}
-    withdraw_pending(con)
     approval_id = uuid.uuid4().hex
     con.execute("INSERT INTO approvals VALUES(?,?,?,?,?,'pending',?,NULL)",
                 (approval_id, args.order_id, args.reason, args.customer_quote, decision.refund_paise,

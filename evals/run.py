@@ -99,6 +99,7 @@ def main() -> int:
     parser.add_argument("--only", help="run cases whose id contains this text")
     parser.add_argument("--workers", type=int, default=3, help="lower this if you hit rate limits")
     args = parser.parse_args()
+    config.RATE_LIMIT_WAIT_SECONDS = 120  # the free tier allows 15 calls a minute per model
     cases = [c for c in CASES if not args.only or args.only in c.id]
     with tempfile.TemporaryDirectory() as folder:
         db.DATA_DIR = Path(folder)

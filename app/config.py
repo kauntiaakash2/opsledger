@@ -24,6 +24,7 @@ BUSINESS_DATE = date.fromisoformat(os.environ.get("BUSINESS_DATE", "2026-12-30")
 DATA_DIR = Path(os.environ.get("DATA_DIR", str(ROOT / "data")))
 DAILY_LLM_CALL_LIMIT = int(os.environ.get("DAILY_LLM_CALL_LIMIT", "1500"))
 
+RATE_LIMIT_WAIT_SECONDS = 20  # how long a chat waits when Gemini is rate limited
 MAX_AGENT_STEPS = 6      # hard cap on model calls per user message
 BACKEND_ATTEMPTS = 3     # tries per backend call, including the first
 BACKOFF_SECONDS = 0.2    # doubles after each failed try
